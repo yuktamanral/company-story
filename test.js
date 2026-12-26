@@ -1,0 +1,15 @@
+const test=require('node:test'),assert=require('node:assert'),fs=require('fs');
+const {analyse,metrics}=require('./core.js'),data=require('./filings.json');
+const s=analyse(structuredClone(data)),a=y=>s.acc.get(y),R=Math.round;
+const acct=o=>({id:'A',form:'Accounts',filed:'2020-10-01',financial_year:'2019-20',unit:'lakhs',revenue:10,profit:1,...o});
+const run=(...filings)=>analyse({filings}),has=(x,t,k)=>assert.ok(x.issues.some(i=>i.title.includes(t)&&i.kind===k),t);
+test('mixed units and revision',()=>{assert.equal(a(2016).rev,1840000);assert.equal(R(a(2022).rev),63800000);assert.equal(a(2021).ref,'S1171');assert.equal(R(a(2021).rev),41290000)});
+test('source is unchanged',()=>{const d=structuredClone(data);analyse(d);assert.deepStrictEqual(d,data);assert.deepStrictEqual(JSON.parse(fs.readFileSync('data.js','utf8').replace(/^const SAMPLE=|;\s*$/g,'').replace(/\\u003c/g,'<')),data)});
+test('suspected unit keeps filed value',()=>{assert.equal(R(a(2023).rev),891000);assert.equal(R(a(2023).estimate.rev),89100000);assert.equal(metrics(a(2023),a(2022)).growth.toFixed(1),'-98.6')});
+test('gaps and ratios',()=>{assert.equal(a(2020),undefined);assert.equal(metrics(a(2021),a(2020)).growth,null);assert.equal(metrics(a(2016)).margin.toFixed(1),'-16.8')});
+test('filing year differs from period',()=>{assert.equal(a(2016).reportedFY,2016);assert.equal(a(2016).eventFY,2017);const x=run(acct({financial_year:null}));assert.equal(x.acc.size,0);assert.equal(x.list[0].eventFY,2020)});
+test('classification',()=>{has(s,'date format','info');has(s,'Mixed units','info');has(s,'Revised','revision');has(s,'Duplicate','issue');has(s,'before the loan','issue');has(s,'wrong unit','concern');assert.equal(s.issues.filter(i=>/concern|issue/.test(i.kind)).length,3)});
+test('duplicates and ID conflicts',()=>{assert.equal(run(acct(),acct({filed:'01/10/2020'})).list.length,1);const x=run(acct(),acct({revenue:11}));assert.equal(x.list.length,2);has(x,'Same ID','issue')});
+test('validation',()=>{has(run(acct({revenue:-1})),'Negative revenue','issue');has(run(acct({financial_year:'2019-21'})),'Invalid financial year','issue');has(run(acct({filed:'2020-02-30'})),'Invalid filing date','issue');has(run(acct({revenue:'10'})),'not a number','issue');has(run(acct({profit:null})),'Missing value','missing');has(run({form:'Director joined',filed:'2020-01-01'}),'director event','issue')});
+test('loss and fast growth are not errors',()=>{const x=run(acct({profit:-5}),acct({id:'B',financial_year:'2020-21',filed:'2021-10-01',revenue:900}));assert.equal(x.issues.filter(i=>/concern|issue/.test(i.kind)).length,0)});
+test('bad input',()=>{for(const x of[null,{},{filings:[]},{filings:[null]},{filings:Array(5001).fill(acct())}])assert.throws(()=>analyse(x))});
