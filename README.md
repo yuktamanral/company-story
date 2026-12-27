@@ -1,14 +1,16 @@
 # Company Story
-Static site, no build step. Open `index.html`, or publish the folder with GitHub Pages. Tests: `node --test`.
+Static site, no build step. Open `index.html` or publish the folder with GitHub Pages. Tests: `node --test`.
+Files: `core.js` (data rules), `index.html` (display), `data.js` and `filings.json` (the same sample), `test.js`.
 
-## Architecture
-- `core.js`: validation, classification, unit conversion, ratios
-- `index.html`: layout, charts (SVG), timeline, filing history
-- `data.js`: sample shown on load; `filings.json`: the same source data
+## Assumptions
+- Financial year is April to March. Filing date orders events; the stated financial year drives comparisons.
+- Conflicting accounts are replaced only by a strictly later valid date. Ties or unavailable dates stay unresolved and out of trends.
+- A year about 1/100 of both neighbours gets a separate crore estimate; filed values are kept.
+- Gaps are reported only between supplied years. Absence from this data does not show that nothing was filed.
+- "Need attention" counts items to verify and possible concerns. Missing records are counted separately.
 
-## Data model and assumptions
-- `filedDate` orders events. `reportedFY` (from the filing) drives comparisons. `eventFY` is the April to March year containing `filedDate`. Neither replaces the other.
-- The later of two sets of accounts is used.
-- A year about 1/100 of both neighbours gets a separate crore estimate. Filed values are kept. The original document is unverified.
-- Findings are information, revision, data-quality issue, possible concern or missing information. None is a finding of wrongdoing.
-- Limit: 5,000 filings.
+## Known limitations
+- The original documents are not checked; the company and figures are made up.
+- The unit check needs both neighbouring years, so it cannot catch a first or last year.
+- Up to 5,000 filings. At most 30 findings per category are listed.
+- Printing, screen readers and physical phones are untested.
